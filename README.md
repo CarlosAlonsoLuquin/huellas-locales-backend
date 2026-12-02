@@ -1,15 +1,17 @@
 # Huellas Locales — Backend API
 
-API REST construida con **Node.js + Express + Prisma ORM (PostgreSQL) + Cloudinary** para la aplicación **Huellas Locales** (Bitácora de Mascotas Perdidas y Adopción).
+API REST construida con **Node.js + Express + Prisma ORM + Lakebase Postgres (Neon) + Cloudinary** para la aplicación **Huellas Locales** (Bitácora de Mascotas Perdidas y Adopción).
 
 ## Estructura del proyecto
 
 ```text
 huellas-locales-backend/
 ├── prisma/
+│   ├── migrations/
 │   └── schema.prisma
 ├── src/
 │   ├── config/
+│   │   ├── env.js
 │   │   ├── prisma.js
 │   │   └── cloudinary.js
 │   ├── middlewares/
@@ -22,6 +24,8 @@ huellas-locales-backend/
 │   │   ├── auth.routes.js
 │   │   └── pet.routes.js
 │   └── index.js
+├── neon.ts
+├── prisma.config.js
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -30,11 +34,16 @@ huellas-locales-backend/
 
 ## Variables de entorno
 
-Copia `.env.example` a `.env` y completa tus credenciales reales:
+Tanto la aplicación (`src/config/env.js`) como Prisma CLI (`prisma.config.js`) cargan primero `.env.local` (archivo donde `neon deploy` y `neon env pull` escriben automáticamente si no existe `.env`) y usan `.env` como respaldo. Las variables ya definidas en el entorno del sistema siempre tienen prioridad.
+
+Crea `.env.local` (o `.env`) a partir de `.env.example` o ejecuta `neon deploy` para obtener las cadenas de conexión de Neon:
 
 ```env
 PORT=3000
-DATABASE_URL="postgresql://usuario:password@host:5432/huellas_locales"
+# Conexión pooled (-pooler) usada por Prisma Client en tiempo de ejecución
+DATABASE_URL="postgresql://usuario:password@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require"
+# Conexión directa (sin -pooler) usada por Prisma Migrate (directUrl)
+DATABASE_URL_UNPOOLED="postgresql://usuario:password@ep-xxx.region.aws.neon.tech/neondb?sslmode=require"
 JWT_SECRET="cambiar_por_una_clave_segura"
 CLOUDINARY_CLOUD_NAME="tu_cloud_name"
 CLOUDINARY_API_KEY="tu_api_key"
@@ -47,16 +56,24 @@ CLOUDINARY_API_SECRET="tu_api_secret"
 # 1. Instalar dependencias
 npm install
 
-# 2. Generar el cliente de Prisma
+# 2. (Con Neon CLI) Iniciar sesión y sincronizar variables del branch en .env.local
+neon login
+neon deploy
+
+# 3. Completar JWT_SECRET y credenciales de Cloudinary en .env.local (o .env)
+
+# 4. Generar el cliente de Prisma
 npm run build
 
-# 3. Aplicar migraciones a PostgreSQL (una vez configurado DATABASE_URL en .env)
-npx prisma migrate dev --name init
+# 5. Aplicar migraciones existentes a Neon Postgres (usa DATABASE_URL_UNPOOLED)
+npm run prisma:deploy
+# O, en desarrollo al modificar schema.prisma:
+# npm run prisma:migrate
 
-# 4. Iniciar en desarrollo
+# 6. Iniciar en desarrollo
 npm run dev
 
-# 5. Iniciar en producción
+# 7. Iniciar en producción
 npm start
 ```
 
