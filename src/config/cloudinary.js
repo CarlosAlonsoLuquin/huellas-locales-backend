@@ -1,3 +1,4 @@
+require('./env');
 const { v2: cloudinary } = require('cloudinary');
 
 const {
