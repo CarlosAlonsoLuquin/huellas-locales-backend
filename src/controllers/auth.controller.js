@@ -2,7 +2,6 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SALT_ROUNDS = 10;
 
 const signToken = (user) => {
@@ -25,39 +24,10 @@ const signToken = (user) => {
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body || {};
-
-    if (!name || !email || !password || !phone) {
-      return res.status(400).json({
-        error: 'Todos los campos son obligatorios: name, email, password y phone.',
-      });
-    }
-
-    const trimmedName = String(name).trim();
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const trimmedPhone = String(phone).trim();
-    const rawPassword = String(password);
-
-    if (!trimmedName || !trimmedPhone) {
-      return res.status(400).json({
-        error: 'Los campos name y phone no pueden estar vacíos.',
-      });
-    }
-
-    if (!EMAIL_REGEX.test(normalizedEmail)) {
-      return res.status(400).json({
-        error: 'El correo electrónico no tiene un formato válido.',
-      });
-    }
-
-    if (rawPassword.length < 6) {
-      return res.status(400).json({
-        error: 'La contraseña debe tener al menos 6 caracteres.',
-      });
-    }
+    const { name, email, password, phone } = req.body;
 
     const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
+      where: { email },
       select: { id: true },
     });
 
@@ -67,14 +37,14 @@ const register = async (req, res, next) => {
       });
     }
 
-    const hashedPassword = await bcrypt.hash(rawPassword, SALT_ROUNDS);
+    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
     const user = await prisma.user.create({
       data: {
-        name: trimmedName,
-        email: normalizedEmail,
+        name,
+        email,
         password: hashedPassword,
-        phone: trimmedPhone,
+        phone,
       },
       select: {
         id: true,
@@ -104,19 +74,10 @@ const register = async (req, res, next) => {
 
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
-
-    if (!email || !password) {
-      return res.status(400).json({
-        error: 'Debes proporcionar email y password.',
-      });
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const rawPassword = String(password);
+    const { email, password } = req.body;
 
     const user = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
+      where: { email },
     });
 
     if (!user) {
@@ -125,7 +86,7 @@ const login = async (req, res, next) => {
       });
     }
 
-    const isPasswordValid = await bcrypt.compare(rawPassword, user.password);
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
       return res.status(401).json({

@@ -16,7 +16,9 @@ huellas-locales-backend/
 │   │   └── cloudinary.js
 │   ├── middlewares/
 │   │   ├── auth.middleware.js
-│   │   └── upload.middleware.js
+│   │   ├── error.middleware.js
+│   │   ├── upload.middleware.js
+│   │   └── validation.middleware.js
 │   ├── controllers/
 │   │   ├── auth.controller.js
 │   │   └── pet.controller.js
@@ -87,4 +89,5 @@ npm start
 | `GET` | `/api/pets` | Pública | Lista mascotas ordenadas por fecha reciente. Filtro opcional: `?type=PERDIDO` o `?type=ADOPCION`. |
 | `GET` | `/api/pets/:id` | Pública | Detalle de una mascota junto con `name` y `phone` del publicador. |
 | `POST` | `/api/pets` | JWT (`Bearer`) | Crea una mascota. Acepta `multipart/form-data` con campo `photo` (subido a Cloudinary desde memoria) o JSON con `photoUrl` (`https://...`). No permite Base64. |
+| `PUT` / `PATCH` | `/api/pets/:id` | JWT (`Bearer`) | Edita una mascota (campos parciales o nueva `photo`) si `pet.userId === req.user.id`; de lo contrario responde `403 Forbidden`. |
 | `DELETE` | `/api/pets/:id` | JWT (`Bearer`) | Elimina una mascota si `pet.userId === req.user.id`; de lo contrario responde `403 Forbidden`. |

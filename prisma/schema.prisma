@@ -29,6 +29,7 @@ model Pet {
   species     String
   description String
   photoUrl    String
+  photoHash   String?
   type        PetType
   createdAt   DateTime @default(now())
   userId      String
@@ -36,4 +37,5 @@ model Pet {
 
   @@index([type])
   @@index([userId])
+  @@index([photoHash])
 }
